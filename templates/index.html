@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 餐點推薦</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        @keyframes subtle-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(79, 70, 229, 0.3), 0 0 10px rgba(167, 139, 250, 0.2); }
+            50% { box-shadow: 0 0 15px rgba(79, 70, 229, 0.5), 0 0 25px rgba(167, 139, 250, 0.3); }
+        }
+        .glow-shadow {
+            animation: subtle-glow 4s ease-in-out infinite;
+        }
+        [x-cloak] { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .fade-out { animation: fadeOut 0.5s ease-in forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(10px); } }
+        .input-custom {
+            margin-top: 0.5rem;
+            width: 100%;
+            background-color: #374151; /* gray-700 */
+            border: 1px solid #4B5563; /* gray-600 */
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            color: white;
+        }
+        .input-custom:focus {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+            --tw-ring-color: #6366F1; /* indigo-500 */
+            box-shadow: 0 0 0 2px var(--tw-ring-color);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans antialiased">
+    <div x-data="mealRecommender()" class="relative min-h-screen flex items-center justify-center p-4 overflow-hidden">
+        <div class="absolute inset-0 z-0 opacity-20">
+            <div class="absolute inset-0 bg-gradient-to-tr from-indigo-900 via-gray-900 to-purple-900"></div>
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyyNTUsMC4wNSkiIHN0cm9rZS13aWR0aD0iMiI+PHBhdGggZD0iTTAgMzIgTCAzMiAwIE0gMCAwIEwgMzIgMzIiIC8+PC9zdmc+')]"></div>
+        </div>
+
+        <main class="w-full max-w-3xl mx-auto z-10 space-y-8">
+            <header class="text-center space-y-2">
+                <h1 class="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-400">
+                    今天吃什麼？
+                </h1>
+                <p class="text-lg text-gray-400">詳細分類，找出您的完美餐點</p>
+            </header>
+            
+            <div class="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-xl p-6 md:p-8 space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Filters Start -->
+                    <div>
+                        <label for="cuisine" class="block text-sm font-medium text-gray-300 mb-2">菜系</label>
+                        <select id="cuisine" x-model="filters.cuisine.selected" class="w-full bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-indigo-500 transition">
+                            <option>中式</option><option>西式</option><option>日式</option><option>韓式</option><option>泰式</option><option>素食</option><option>異國料理</option><option>不指定</option><option>自訂</option>
+                        </select>
+                        <input type="text" x-show="filters.cuisine.selected === '自訂'" x-model="filters.cuisine.custom" placeholder="請輸入自訂菜系" class="input-custom" x-cloak>
+                    </div>
+                    <div>
+                        <label for="ingredients" class="block text-sm font-medium text-gray-300 mb-2">食材</label>
+                        <select id="ingredients" x-model="filters.ingredients.selected" class="w-full bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-indigo-500 transition">
+                            <option>雞肉</option><option>牛肉</option><option>豬肉</option><option>海鮮</option><option>蔬菜</option><option>麵食</option><option>米飯</option><option>不指定</option><option>自訂</option>
+                        </select>
+                        <input type="text" x-show="filters.ingredients.selected === '自訂'" x-model="filters.ingredients.custom" placeholder="請輸入自訂食材" class="input-custom" x-cloak>
+                    </div>
+                    <div>
+                        <label for="flavor" class="block text-sm font-medium text-gray-300 mb-2">口味</label>
+                        <select id="flavor" x-model="filters.flavor.selected" class="w-full bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-indigo-500 transition">
+                            <option>麻辣</option><option>酸甜</option><option>鹹香</option><option>微辣</option><option>不指定</option><option>自訂</option>
+                        </select>
+                        <input type="text" x-show="filters.flavor.selected === '自訂'" x-model="filters.flavor.custom" placeholder="請輸入自訂口味" class="input-custom" x-cloak>
+                    </div>
+                    <div>
+                        <label for="heaviness" class="block text-sm font-medium text-gray-300 mb-2">口味濃淡</label>
+                        <select id="heaviness" x-model="filters.heaviness.selected" class="w-full bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-indigo-500 transition">
+                            <option>清淡</option><option>中間</option><option>重口味</option><option>不指定</option><option>自訂</option>
+                        </select>
+                        <input type="text" x-show="filters.heaviness.selected === '自訂'" x-model="filters.heaviness.custom" placeholder="請輸入自訂濃淡" class="input-custom" x-cloak>
+                    </div>
+                    <div>
+                        <label for="cooking_method" class="block text-sm font-medium text-gray-300 mb-2">烹飪方式</label>
+                        <select id="cooking_method" x-model="filters.cooking_method.selected" class="w-full bg-gray-700 border border-gray-600 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-indigo-500 transition">
+                            <option>炒</option><option>煮</option><option>炸</option><option>烤</option><option>燉</option><option>蒸</option><option>涼拌</option><option>不指定</option><option>自訂</option>
+                        </select>
+                        <input type="text" x-show="filters.cooking_method.selected === '自訂'" x-model="filters.cooking_method.custom" placeholder="請輸入自訂烹飪方式" class="input-custom" x-cloak>
+                    </div>
+                    <!-- Filters End -->
+                </div>
+                <button type="button" @click="showServingsModal = true" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-500/50 flex items-center justify-center">
+                    開始推薦
+                </button>
+            </div>
+
+            <div x-show="showResult" x-transition:enter="fade-in" x-transition:leave="fade-out" x-cloak class="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-xl p-6 md:p-8 space-y-4">
+                <div x-show="loading" class="flex items-center justify-center py-10">
+                    <svg class="animate-spin h-8 w-8 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span class="text-lg ml-3">思考中...</span>
+                </div>
+                <template x-if="error">
+                    <div class="text-red-300">
+                        <h2 class="text-2xl font-bold text-red-400 mb-2">發生錯誤</h2>
+                        <p x-text="error"></p>
+                    </div>
+                </template>
+                <template x-if="!error && title">
+                    <div>
+                        <h1 class="text-3xl font-bold text-purple-300 mb-2" x-text="title"></h1>
+                        <p class="text-gray-300 italic mb-4" x-text="description"></p>
+                        
+                        <div class="mb-4">
+                            <h3 class="font-semibold text-lg text-gray-200 mb-2">餐點製作材料</h3>
+                            <ul class="list-disc list-inside space-y-1 text-gray-400">
+                                <template x-for="item in materials">
+                                    <li x-text="item"></li>
+                                </template>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h3 class="font-semibold text-lg text-gray-200 mb-2">餐點製作流程</h3>
+                            <div class="text-gray-400 whitespace-pre-line" x-html="steps"></div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </main>
+
+        <div x-show="showServingsModal" x-transition:enter="fade-in" x-transition:leave="fade-out" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50" x-cloak>
+            <div x-show="showServingsModal" x-transition @click.outside="showServingsModal = false" class="bg-gray-800 rounded-xl shadow-lg p-8 w-full max-w-sm space-y-6">
+                <h2 class="text-2xl font-bold text-center text-white">請選擇份量</h2>
+                <div class="flex items-center justify-center space-x-4">
+                    <button @click="servings = Math.max(1, servings - 1)" class="p-2 rounded-full bg-gray-700 hover:bg-gray-600 text-white">-</button>
+                    <input type="number" x-model.number="servings" min="1" class="w-20 text-center bg-gray-900 border border-gray-600 rounded-md py-2 text-white text-lg">
+                    <button @click="servings++" class="p-2 rounded-full bg-gray-700 hover:bg-gray-600 text-white">+</button>
+                </div>
+                <button @click="getRecommendation" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-500/50 flex items-center justify-center">
+                    確認送出
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function mealRecommender() {
+            return {
+                loading: false,
+                showResult: false,
+                title: '',
+                description: '',
+                materials: [],
+                steps: '',
+                error: '',
+                showServingsModal: false,
+                servings: 1,
+                filters: {
+                    cuisine:        { selected: '中式',   custom: '' },
+                    ingredients:    { selected: '雞肉',   custom: '' },
+                    flavor:         { selected: '麻辣',   custom: '' },
+                    heaviness:      { selected: '中間',   custom: '' },
+                    cooking_method: { selected: '炒',    custom: '' }
+                },
+                getRecommendation() {
+                    this.showServingsModal = false;
+                    this.loading = true;
+                    this.showResult = true;
+                    this.error = '';
+                    this.title = '';
+
+                    const payload = Object.fromEntries(
+                        Object.entries(this.filters).map(([key, value]) => {
+                            let finalValue = value.selected;
+                            if (value.selected === '自訂') {
+                                finalValue = value.custom.trim() || '不指定';
+                            }
+                            return [key, finalValue];
+                        })
+                    );
+                    payload.servings = this.servings;
+
+                    fetch('/recommend', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.json().then(err => { throw new Error(err.error || '伺服器回應錯誤') });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.error) {
+                            this.error = data.error;
+                        } else if (data.recommendation) {
+                            this.parseRecommendation(data.recommendation);
+                        }
+                    })
+                    .catch(e => {
+                        this.error = `請求失敗：${e.message}`;
+                    })
+                    .finally(() => {
+                        this.loading = false;
+                    });
+                },
+                parseRecommendation(text) {
+                    this.title = '';
+                    this.description = '';
+                    this.materials = [];
+                    this.steps = '';
+                    
+                    const lines = text.split('\n').filter(line => line.trim() !== '');
+                    
+                    const titleLine = lines.find(l => l.startsWith('# '));
+                    this.title = titleLine ? titleLine.substring(2).trim() : '無法解析標題';
+
+                    const descIndex = lines.findIndex(l => l.startsWith('## '));
+                    const materialsIndex = lines.findIndex(l => l.startsWith('### 餐點製作材料'));
+                    const stepsIndex = lines.findIndex(l => l.startsWith('### 餐點製作流程'));
+
+                    if (descIndex !== -1) {
+                        const end = materialsIndex > descIndex ? materialsIndex : (stepsIndex > descIndex ? stepsIndex : lines.length);
+                        this.description = lines.slice(descIndex, end).join('\n').replace('## 餐點簡單介紹', '').trim();
+                    }
+
+                    if (materialsIndex !== -1) {
+                        const end = stepsIndex > materialsIndex ? stepsIndex : lines.length;
+                        this.materials = lines.slice(materialsIndex + 1, end).map(l => l.replace(/^- /, '').trim()).filter(l => l);
+                    }
+
+                    if (stepsIndex !== -1) {
+                        this.steps = lines.slice(stepsIndex + 1).filter(l => !l.toLowerCase().includes('祝您用餐愉快!')).join('<br>');
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html> 
